@@ -35,6 +35,81 @@
                 </div>
             </div>
 
+            <!-- Sorotan: stok habis -->
+            @if ($emptyStockProducts->isNotEmpty())
+                <div class="rounded-lg border border-red-200 bg-red-50 p-5">
+                    <h3 class="font-semibold text-red-700 mb-3 flex items-center gap-2">
+                        <x-heroicon-o-exclamation-triangle class="w-5 h-5" />
+                        Barang Stok Habis ({{ number_format($emptyStockProducts->count(), 0, ',', '.') }})
+                    </h3>
+                    <div class="flex flex-wrap gap-2">
+                        @foreach ($emptyStockProducts as $product)
+                            <span class="inline-flex items-center rounded-full bg-background border border-red-200 px-3 py-1 text-sm text-red-700">
+                                {{ $product->name }}
+                            </span>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+
+            <!-- Chart: stok per barang & jumlah barang per kategori -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Sisa stok per barang -->
+                <div class="rounded-lg border border-input bg-background p-5">
+                    <div class="flex items-baseline justify-between mb-4">
+                        <h3 class="font-semibold text-foreground">Sisa Stok per Barang</h3>
+                        @if ($stats['total_products'] > $stockPerProduct->count())
+                            <span class="text-xs text-muted-foreground">15 stok terbanyak dari {{ number_format($stats['total_products'], 0, ',', '.') }} barang</span>
+                        @endif
+                    </div>
+                    @if ($stockPerProduct->isEmpty())
+                        <p class="text-sm text-muted-foreground">Belum ada barang.</p>
+                    @else
+                        @php $maxQty = max(1, (int) $stockPerProduct->max('quantity')); @endphp
+                        <div class="space-y-3">
+                            @foreach ($stockPerProduct as $product)
+                                <div>
+                                    <div class="flex items-center justify-between text-sm mb-1 gap-2">
+                                        <span class="text-foreground truncate">{{ $product->name }}</span>
+                                        <span class="text-muted-foreground whitespace-nowrap font-medium">
+                                            {{ number_format($product->quantity, 0, ',', '.') }} {{ $product->unit->symbol ?? $product->unit->name ?? '' }}
+                                        </span>
+                                    </div>
+                                    <div class="h-2.5 w-full rounded-full bg-muted overflow-hidden">
+                                        <div class="h-full rounded-full {{ $product->quantity <= 0 ? 'bg-red-500' : 'bg-primary' }}"
+                                             style="width: {{ max(2, (int) round($product->quantity / $maxQty * 100)) }}%"></div>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
+                </div>
+
+                <!-- Jumlah jenis barang per kategori -->
+                <div class="rounded-lg border border-input bg-background p-5">
+                    <h3 class="font-semibold text-foreground mb-4">Jumlah Barang per Kategori</h3>
+                    @if ($byCategory->isEmpty())
+                        <p class="text-sm text-muted-foreground">Belum ada kategori berisi barang.</p>
+                    @else
+                        @php $maxCat = max(1, (int) $byCategory->max('products_count')); @endphp
+                        <div class="space-y-3">
+                            @foreach ($byCategory as $category)
+                                <div>
+                                    <div class="flex items-center justify-between text-sm mb-1 gap-2">
+                                        <span class="text-foreground truncate">{{ $category->name }}</span>
+                                        <span class="text-muted-foreground whitespace-nowrap font-medium">{{ number_format($category->products_count, 0, ',', '.') }} jenis</span>
+                                    </div>
+                                    <div class="h-2.5 w-full rounded-full bg-muted overflow-hidden">
+                                        <div class="h-full rounded-full bg-primary"
+                                             style="width: {{ max(2, (int) round($category->products_count / $maxCat * 100)) }}%"></div>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
+                </div>
+            </div>
+
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 @if ($byDivision->isNotEmpty())
                 <!-- Rekap per Divisi (Admin) -->
