@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Category;
 use App\Models\Company;
 use App\Models\Division;
 use App\Models\Product;
@@ -51,6 +52,32 @@ class DashboardController extends Controller
             ->limit(10)
             ->get();
 
-        return view('dashboard', compact('stats', 'byDivision', 'byCompany', 'recentMovements'));
+        // Chart: sisa stok per barang (15 terbanyak). Tampilkan satuan asli tiap barang;
+        // sengaja TIDAK menjumlah lintas satuan (roll + box tidak bisa dijumlah).
+        $stockPerProduct = (clone $scopedProducts)
+            ->with('unit:id,name,symbol')
+            ->orderByDesc('quantity')
+            ->limit(15)
+            ->get(['id', 'name', 'quantity', 'unit_id']);
+
+        // Chart: jumlah JENIS barang per kategori (bukan jumlah unit — hindari campur satuan).
+        $byCategory = Category::query()
+            ->withCount(['products' => fn ($q) => $q->when($divisionId, fn ($p) => $p->where('division_id', $divisionId))])
+            ->orderByDesc('products_count')
+            ->get(['id', 'name'])
+            ->filter(fn ($c) => $c->products_count > 0)
+            ->values();
+
+        // Sorotan: barang yang stoknya habis (0) di divisi ini.
+        $emptyStockProducts = (clone $scopedProducts)
+            ->with('unit:id,name,symbol')
+            ->where('quantity', '<=', 0)
+            ->orderBy('name')
+            ->get(['id', 'name', 'quantity', 'unit_id']);
+
+        return view('dashboard', compact(
+            'stats', 'byDivision', 'byCompany', 'recentMovements',
+            'stockPerProduct', 'byCategory', 'emptyStockProducts'
+        ));
     }
 }
